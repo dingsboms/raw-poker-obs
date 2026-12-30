@@ -18,14 +18,15 @@ CURL=${VCPKG_INSTALLATION_ROOT//\\//}/installed/x64-windows-static
 mkdir -p build/windows
 
 if [ ! -d vendor/obs-studio ]; then
-  git clone -q --depth 1 --branch "$OBS_VERSION" --filter=blob:none --sparse \
+  git -c advice.detachedHead=false clone -q --depth 1 --branch "$OBS_VERSION" --filter=blob:none --sparse \
     https://github.com/obsproject/obs-studio.git vendor/obs-studio
   git -C vendor/obs-studio sparse-checkout set libobs deps/w32-pthreads
 fi
 if [ ! -d $OBS ]; then
   curl -fsSL -o build/windows/obs.zip "https://github.com/obsproject/obs-studio/releases/download/$OBS_VERSION/OBS-Studio-$OBS_VERSION-Windows-x64.zip"
   echo "$OBS_SHA256 build/windows/obs.zip" | sha256sum -c
-  unzip -q build/windows/obs.zip -d $OBS
+  mkdir -p $OBS
+  /c/Windows/System32/tar.exe -xf build/windows/obs.zip -C $OBS # it knows zip too
   rm build/windows/obs.zip
 fi
 
@@ -52,6 +53,7 @@ rm -rf $PLUGIN && mkdir -p $PLUGIN/bin/64bit $PLUGIN/data
 clang $FLAGS -shared $SOURCES $LIBRARIES -o $PLUGIN/bin/64bit/raw-poker.dll $LIBS
 rm -f $PLUGIN/bin/64bit/*.lib $PLUGIN/bin/64bit/*.exp
 cp -R samples licenses icons shapes.effect $PLUGIN/data/
+for name in curl zlib; do cp "$CURL/share/$name/copyright" $PLUGIN/data/licenses/$name.txt; done
 echo "It needs:"; llvm-readobj --coff-imports $PLUGIN/bin/64bit/raw-poker.dll | sed -n 's/^  Name: /  /p'
 
 MSYS2_ARG_CONV_EXCL='*' "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" /Q "/DVersion=$VERSION" 'windows\installer.iss'
