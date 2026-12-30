@@ -29,5 +29,5 @@ Source: "build\windows\raw-poker\*"; DestDir: "{app}"; Flags: recursesubdirs ign
 
 [Messages]
 FinishedHeadingLabel=Raw Poker is ready
-FinishedLabelNoIcons=Open OBS. If it was open already, restart it.%n%nUnder Sources, click + and choose Raw Poker. Then paste your stream key.
-FinishedLabel=Open OBS. If it was open already, restart it.%n%nUnder Sources, click + and choose Raw Poker. Then paste your stream key.
+FinishedLabelNoIcons=Open OBS. If it was open already, restart it.%n%nUnder Sources, click +. Choose Raw Poker, then Add a new Raw Poker. Paste your stream key.
+FinishedLabel=Open OBS. If it was open already, restart it.%n%nUnder Sources, click +. Choose Raw Poker, then Add a new Raw Poker. Paste your stream key.

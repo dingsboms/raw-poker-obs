@@ -7,12 +7,12 @@ Needs OBS 33 or newer. Runs on Windows and on macOS 13 or newer.
 ## Use it
 
 1. Install it and restart OBS.
-2. Under **Sources**, click **+** and choose **Raw Poker**.
+2. Under **Sources**, click **+**. Choose **Raw Poker**, then **Add a new Raw Poker**.
 3. Paste your stream key from Raw Poker.
 
 The stream key is a secret: anyone who has it can see everyone's cards.
 
-To show several games, add one Raw Poker source for each. To show the same game in another scene, choose **Add Existing** instead.
+To show several games, add one Raw Poker source for each. To show the same game in another scene, pick it from the list and click **Add existing** instead.
 
 ## Build it
 
