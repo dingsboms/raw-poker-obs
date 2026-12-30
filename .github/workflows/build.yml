@@ -18,13 +18,13 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: make deps
       - run: make test
       # We link against the real OBS, to find out if something is missing in it.
       - run: brew install --cask obs
       - run: make pkg
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: raw-poker-obs-mac
           path: build/*.pkg
@@ -37,24 +37,29 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
-      # curl and OBS take a few minutes to get, and rarely change.
-      - uses: actions/cache@v4
+      - uses: actions/checkout@v7
+      # curl takes a while to build, and rarely changes.
+      - uses: actions/cache/restore@v6
+        id: curl
         with:
-          path: |
-            build/windows/obs
-            C:/vcpkg/installed
-          key: windows-${{ hashFiles('windows/build.sh') }}
-      - run: vcpkg install 'curl[core,schannel]:x64-windows-static'
+          path: C:/vcpkg/installed
+          key: windows-curl-1
+      - if: steps.curl.outputs.cache-hit != 'true'
+        run: vcpkg install 'curl[core,ssl]:x64-windows-static'
+      - if: steps.curl.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: C:/vcpkg/installed
+          key: windows-curl-1
       - run: windows/build.sh
       - run: windows/qa.sh
         timeout-minutes: 5
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: raw-poker-obs-windows
           path: build/*-windows.exe
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: windows-pictures
