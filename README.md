@@ -2,7 +2,7 @@
 
 Shows a live [Raw Poker](https://rawpoker.app) game in [OBS](https://obsproject.com): community cards, pot and players, each as a source of its own. Written in plain C.
 
-Needs OBS 33 or newer. Runs on macOS 13 or newer; Windows is on its way.
+Needs OBS 33 or newer. Runs on Windows and on macOS 13 or newer.
 
 ## Use it
 
@@ -14,7 +14,7 @@ The stream key is a secret: anyone who has it can see everyone's cards.
 
 ## Build it
 
-Needs Xcode's command line tools, and OBS in `/Applications`.
+On a Mac. Needs Xcode's command line tools, and OBS in `/Applications`.
 
 | Command | What it does |
 | --- | --- |
@@ -23,6 +23,8 @@ Needs Xcode's command line tools, and OBS in `/Applications`.
 | `make test` | Checks everything that works without OBS. |
 | `make pkg` | Builds the installer. |
 | `qa/qa.sh` | Runs a second OBS for testing, apart from your own. |
+
+GitHub builds both installers on every push, and tests the Windows one in the real OBS. Find them under Actions, at the bottom of a run. The Windows parts are in `windows/`.
 
 ## Find your way
 

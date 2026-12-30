@@ -4,6 +4,7 @@ obs_source_t *text_create(int size) {
   obs_data_t *font = obs_data_create();
   obs_data_set_string(font, "face", "Arial");
   obs_data_set_string(font, "style", "Bold");
+  obs_data_set_int(font, "flags", OBS_FONT_BOLD); // Windows looks at this one
   obs_data_set_int(font, "size", size);
 
   obs_data_t *settings = obs_data_create();
