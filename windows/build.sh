@@ -14,7 +14,7 @@ LIBRARIES=$(from_makefile LIBRARIES)
 OBS_SHA256=18a68c325adbda6f6082d5281021a8d1e35a6432842800618e8690b71925c107
 
 OBS=build/windows/obs # the real OBS, to link against and to test with
-CURL=${VCPKG_INSTALLATION_ROOT//\\//}/installed/x64-windows-static
+CURL=${VCPKG_INSTALLATION_ROOT//\\//}/installed/x64-windows-static-md
 mkdir -p build/windows
 
 if [ ! -d vendor/obs-studio ]; then
@@ -38,8 +38,9 @@ for name in obs w32-pthreads; do
   llvm-lib -nologo -machine:x64 -def:build/windows/$name.def -out:build/windows/$name.lib
 done
 
-# The runtime and curl go inside our .dll, so there's nothing else to install.
-FLAGS="-std=gnu17 -Wall -Wextra -O2 -fms-runtime-lib=static -D_CRT_SECURE_NO_WARNINGS -DCURL_STATICLIB
+# curl goes inside our .dll. The C library doesn't: we share OBS's, because a
+# FILE or memory from one copy of it can't be used by another.
+FLAGS="-std=gnu17 -Wall -Wextra -O2 -fms-runtime-lib=dll -D_CRT_SECURE_NO_WARNINGS -DCURL_STATICLIB
   -isystem vendor/obs-studio/libobs -isystem vendor/obs-studio/deps/w32-pthreads -isystem vendor/include
   -isystem vendor/nanopb -isystem generated -isystem vendor/cjson -isystem $CURL/include"
 # From vcpkg: curl, and zlib, which curl uses.

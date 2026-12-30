@@ -43,14 +43,14 @@ jobs:
         id: curl
         with:
           path: C:/vcpkg/installed
-          key: windows-curl-1
+          key: windows-curl-2
       - if: steps.curl.outputs.cache-hit != 'true'
-        run: vcpkg install 'curl[core,ssl]:x64-windows-static'
+        run: vcpkg install 'curl[core,ssl]:x64-windows-static-md'
       - if: steps.curl.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with:
           path: C:/vcpkg/installed
-          key: windows-curl-1
+          key: windows-curl-2
       - run: windows/build.sh
       - run: windows/qa.sh
         timeout-minutes: 5
