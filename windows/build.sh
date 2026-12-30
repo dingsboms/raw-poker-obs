@@ -42,7 +42,8 @@ done
 FLAGS="-std=gnu17 -Wall -Wextra -O2 -fms-runtime-lib=static -D_CRT_SECURE_NO_WARNINGS -DCURL_STATICLIB
   -isystem vendor/obs-studio/libobs -isystem vendor/obs-studio/deps/w32-pthreads -isystem vendor/include
   -isystem vendor/nanopb -isystem generated -isystem vendor/cjson -isystem $CURL/include"
-LIBS="-Lbuild/windows -lobs -lw32-pthreads -L$CURL/lib -llibcurl -lws2_32 -lcrypt32 -lbcrypt -lsecur32 -ladvapi32 -liphlpapi"
+ZLIB=$(cd "$CURL/lib" && ls z*.lib | head -1) # its name differs between versions
+LIBS="-Lbuild/windows -lobs -lw32-pthreads -L$CURL/lib -llibcurl -l${ZLIB%.lib} -lws2_32 -lcrypt32 -lbcrypt -lsecur32 -ladvapi32 -liphlpapi"
 
 clang $FLAGS -UNDEBUG -Wno-deprecated-declarations tests.c seating.c frame.c action.c counter.c feed.c \
   link.c decode.c $LIBRARIES -o build/windows/tests.exe $LIBS
