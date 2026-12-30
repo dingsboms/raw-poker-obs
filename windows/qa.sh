@@ -18,7 +18,15 @@ echo "{\"auth_required\":true,\"first_load\":false,\"server_enabled\":true,\"ser
   > "$CONFIG/plugin_config/obs-websocket/config.json"
 
 show_log() { cat "$CONFIG"/logs/*.txt 2>/dev/null | grep -iE 'raw-poker|adapter|error|fail|effect|D3D|crash' | head -60; }
-trap 'echo "--- log"; show_log' EXIT
+# If something hangs, this shows what each thread was doing.
+show_threads() {
+  local id; id=$(tasklist //FI "IMAGENAME eq obs64.exe" //FO CSV //NH | cut -d'"' -f4)
+  MSYS2_ARG_CONV_EXCL='*' timeout 60 "/c/Program Files (x86)/Windows Kits/10/Debuggers/x64/cdb.exe" -pv -p "$id" \
+    -y 'build\windows\raw-poker-symbols' -c '~*k 14;qd' 2>&1 | grep -vE 'ModLoad|^$' | cut -c1-150 > $PICTURES/threads.txt || true
+  grep -B12 -A6 'raw_poker' $PICTURES/threads.txt | head -90
+}
+finish() { local code=$?; [ $code = 0 ] || { echo "--- threads"; show_threads; }; echo "--- log"; show_log; }
+trap finish EXIT
 
 (cd build/windows/obs/bin/64bit && exec ./obs64.exe --multi --disable-updater --disable-missing-files-check --disable-shutdown-check) &
 for _ in $(seq 60); do (echo > /dev/tcp/127.0.0.1/4477) 2>/dev/null && break; sleep 1; done
@@ -27,7 +35,7 @@ sleep 3
 ask() { node qa/obs.mjs "$@"; }
 ask CreateScene '{"sceneName":"QA"}' SetCurrentProgramScene '{"sceneName":"QA"}' \
   CreateInput '{"sceneName":"QA","inputName":"T","inputKind":"raw_poker_table"}' GetVersion '{}' | cut -c1-200
-picture() { sleep 3; ask SaveSourceScreenshot "{\"sourceName\":\"QA\",\"imageFormat\":\"png\",\"imageFilePath\":\"$(cygpath -m "$PWD/$PICTURES/$1.png")\"}"; }
+picture() { sleep 3; ask GetStats '{}'; ask SaveSourceScreenshot "{\"sourceName\":\"QA\",\"imageFormat\":\"png\",\"imageFilePath\":\"$(cygpath -m "$PWD/$PICTURES/$1.png")\"}"; }
 for moment in flop river_bet showdown; do
   ask SetInputSettings "{\"inputName\":\"T\",\"inputSettings\":{\"show\":\"$moment\"}}"
   picture $moment

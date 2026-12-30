@@ -51,8 +51,9 @@ PATH="$PWD/$OBS/bin/64bit:$PATH" build/windows/tests.exe
 
 PLUGIN=build/windows/raw-poker
 rm -rf $PLUGIN && mkdir -p $PLUGIN/bin/64bit $PLUGIN/data
-clang $FLAGS -shared $SOURCES $LIBRARIES -o $PLUGIN/bin/64bit/raw-poker.dll $LIBS
+clang $FLAGS -g -shared $SOURCES $LIBRARIES -o $PLUGIN/bin/64bit/raw-poker.dll $LIBS
 rm -f $PLUGIN/bin/64bit/*.lib $PLUGIN/bin/64bit/*.exp
+mkdir -p build/windows/raw-poker-symbols && mv $PLUGIN/bin/64bit/*.pdb build/windows/raw-poker-symbols/ # for reading crashes
 cp -R samples licenses icons shapes.effect $PLUGIN/data/
 for name in curl zlib; do cp "$CURL/share/$name/copyright" $PLUGIN/data/licenses/$name.txt; done
 echo "It needs:"; llvm-readobj --coff-imports $PLUGIN/bin/64bit/raw-poker.dll | sed -n 's/^  Name: /  /p'
