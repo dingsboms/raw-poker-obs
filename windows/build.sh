@@ -44,7 +44,8 @@ FLAGS="-std=gnu17 -Wall -Wextra -O2 -fms-runtime-lib=dll -D_CRT_SECURE_NO_WARNIN
   -isystem vendor/obs-studio/libobs -isystem vendor/obs-studio/deps/w32-pthreads -isystem vendor/include
   -isystem vendor/nanopb -isystem generated -isystem vendor/cjson -isystem $CURL/include"
 # From vcpkg: curl, and zlib, which curl uses.
-LIBS="-Lbuild/windows -lobs -lw32-pthreads $(echo $CURL/lib/*.lib) -lws2_32 -lcrypt32 -lbcrypt -lsecur32 -ladvapi32 -liphlpapi"
+LIBS="-Lbuild/windows -lobs -lw32-pthreads $(echo $CURL/lib/*.lib) -lws2_32 -lcrypt32 -lbcrypt -lsecur32 -ladvapi32 -liphlpapi
+  -Wl,-nodefaultlib:libcmt -Wl,-defaultlib:msvcrt"
 
 clang $FLAGS -UNDEBUG -Wno-deprecated-declarations tests.c seating.c frame.c action.c counter.c feed.c \
   link.c decode.c $LIBRARIES -o build/windows/tests.exe $LIBS
