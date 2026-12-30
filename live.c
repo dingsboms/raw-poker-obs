@@ -251,7 +251,8 @@ void live_add_link(struct live *live, obs_properties_t *props,
                           OBS_TEXT_PASSWORD);
   obs_properties_add_text(
       props, "help",
-      "In your game in Raw Poker, tap the game code, then Stream to OBS.\n"
+      "In your game in Raw Poker, open the menu at the top right and choose\n"
+      "Stream this game.\n"
       "A stream link works too.",
       OBS_TEXT_INFO);
 }
