@@ -1,0 +1,12 @@
+#!/bin/sh
+# The installer runs as the administrator, so what it makes belongs to the
+# administrator. Give it to the person who is going to use it.
+# $2 is the folder we installed to: .../obs-studio/plugins
+case "$2" in
+  */obs-studio/plugins) ;;
+  *) exit 1 ;;
+esac
+obs=$(dirname "$2")
+owner=$(stat -f %u "$(dirname "$obs")") || exit 1
+chown "$owner" "$obs" "$2" || exit 1
+chown -R "$owner" "$2/raw-poker.plugin" || exit 1

@@ -1,0 +1,7 @@
+build/
+.DS_Store
+
+# Fetched by `make deps`.
+vendor/obs-studio/
+vendor/simde-src/
+vendor/include/simde

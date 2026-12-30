@@ -1,0 +1,215 @@
+// What a client sees of a game: the same as `public_view_json` and
+// `cards_json`, which older apps read. The server writes both.
+//
+// Clients in people's hands have this compiled in. Only add fields, with new
+// numbers; never renumber, retype or reuse one.
+syntax = "proto3";
+
+package rawpoker.v1;
+
+// `game_pb.view` and `broadcast_game_pb.view`
+message GameView {
+  // As `v` in the JSON: above what a client knows, it asks for an update.
+  uint32 v = 1;
+  string game_id = 2;
+  State state = 3;
+  repeated Player players = 4;
+  repeated Card community_cards = 5;
+  // Without the bets of the current street.
+  uint32 current_pot = 6;
+  uint32 current_bet = 7;
+  uint32 minimum_bet = 8;
+  uint32 minimum_raise = 9;
+  optional string current_player_id = 10;
+  string dealer_id = 11;
+  repeated Command possible_commands = 12;
+  uint32 small_blind = 13;
+  uint32 big_blind = 14;
+  // Empty until a hand is over.
+  repeated Winner winner_hands = 15;
+  bool show_equity = 16;
+  Settings settings = 17;
+  optional string creator_uid = 18;
+  // When others than the creator may start a public table.
+  Clock start_opens = 19;
+  // Unset when the blinds don't rise (any more).
+  optional uint32 hands_until_blind_increase = 20;
+  Blinds next_blinds = 21;
+  // For the player to act, or until the next hand.
+  Clock clock = 22;
+  NextHandVote next_hand_vote = 23;
+  // Radians round a table device, by uid.
+  map<string, float> seat_angles = 24;
+  // Hands shown besides the winners', by uid.
+  map<string, HoleCards> shown_hands = 25;
+  // The main pot first, then side pots.
+  repeated Pot pots = 26;
+  // Empty until the game is over.
+  repeated Standing standings = 27;
+  // Who sits down at the next deal.
+  repeated Newcomer newcomers = 28;
+  // Who has left, and the chips they come back to.
+  map<string, uint32> left = 29;
+}
+
+// One player's cards. `my_hole_cards_pb.cards` is for that player only;
+// `broadcast_seats_pb.cards` has every seat, for a stream overlay with a link.
+message MyCards {
+  uint32 v = 1;
+  PlayerHand hand = 2;
+  repeated Draw draws = 3;
+}
+
+enum State {
+  STATE_UNSPECIFIED = 0;
+  STATE_WAITING_FOR_PLAYERS = 1;
+  STATE_PREFLOP = 2;
+  STATE_FLOP = 3;
+  STATE_TURN = 4;
+  STATE_RIVER = 5;
+  STATE_SHOW_DOWN = 6;
+  STATE_GAME_OVER = 7;
+}
+
+enum Command {
+  COMMAND_UNSPECIFIED = 0;
+  COMMAND_ALL_IN = 1;
+  COMMAND_RAISE = 2;
+  COMMAND_BET = 3;
+  COMMAND_CALL = 4;
+  COMMAND_CHECK = 5;
+  COMMAND_FOLD = 6;
+  COMMAND_OK = 7;
+  COMMAND_SHOW_CARDS = 8;
+}
+
+enum Suit {
+  SUIT_UNSPECIFIED = 0;
+  SUIT_HEARTS = 1;
+  SUIT_DIAMONDS = 2;
+  SUIT_CLUBS = 3;
+  SUIT_SPADES = 4;
+}
+
+// The number is the card's own; an ace is 14.
+enum Rank {
+  RANK_UNSPECIFIED = 0;
+  RANK_TWO = 2;
+  RANK_THREE = 3;
+  RANK_FOUR = 4;
+  RANK_FIVE = 5;
+  RANK_SIX = 6;
+  RANK_SEVEN = 7;
+  RANK_EIGHT = 8;
+  RANK_NINE = 9;
+  RANK_TEN = 10;
+  RANK_JACK = 11;
+  RANK_QUEEN = 12;
+  RANK_KING = 13;
+  RANK_ACE = 14;
+}
+
+enum HandKind {
+  HAND_KIND_UNSPECIFIED = 0;
+  HAND_KIND_HIGH_CARD = 1;
+  HAND_KIND_PAIR = 2;
+  HAND_KIND_TWO_PAIR = 3;
+  HAND_KIND_THREE_OF_A_KIND = 4;
+  HAND_KIND_STRAIGHT = 5;
+  HAND_KIND_FLUSH = 6;
+  HAND_KIND_FULL_HOUSE = 7;
+  HAND_KIND_FOUR_OF_A_KIND = 8;
+  HAND_KIND_STRAIGHT_FLUSH = 9;
+}
+
+message Card {
+  Suit suit = 1;
+  Rank rank = 2;
+}
+
+message HoleCards {
+  repeated Card cards = 1;
+}
+
+message PlayerHand {
+  string player_uid = 1;
+  HoleCards player_cards = 2;
+  // The best five.
+  repeated Card best = 3;
+  HandKind kind = 4;
+  // The cards that make it that kind: both of a pair, say.
+  repeated Card kind_cards = 5;
+}
+
+message Player {
+  string uid = 1;
+  string name = 2;
+  uint32 chips = 3;
+  bool has_folded = 4;
+  uint32 current_bet = 5;
+}
+
+message Winner {
+  string player_uid = 1;
+  // Unset when they haven't shown it.
+  PlayerHand player_hand = 2;
+  uint32 prize = 3;
+  bool cards_shown = 4;
+}
+
+message Settings {
+  uint32 starting_chips = 1;
+  uint32 small_blind = 2;
+  uint32 big_blind = 3;
+  uint32 blinds_double_every = 4;
+  uint32 max_seats = 5;
+  uint32 turn_seconds = 6;
+  uint32 next_hand_seconds = 7;
+  bool is_public = 8;
+}
+
+message Clock {
+  string key = 1;
+  int64 set_at_micros = 2;
+  int64 ends_at_micros = 3;
+  uint32 seconds = 4;
+}
+
+message Blinds {
+  uint32 small = 1;
+  uint32 big = 2;
+}
+
+message NextHandVote {
+  repeated string voters = 1;
+  repeated string ready = 2;
+}
+
+message Pot {
+  uint32 amount = 1;
+  repeated string players = 2;
+  repeated string winners = 3;
+}
+
+message Standing {
+  string uid = 1;
+  string name = 2;
+  uint32 place = 3;
+  uint32 chips = 4;
+  uint32 hands_won = 5;
+  uint32 biggest_pot = 6;
+  uint32 all_ins = 7;
+  uint32 folds = 8;
+}
+
+message Newcomer {
+  string uid = 1;
+  string name = 2;
+}
+
+message Draw {
+  // As `HandKind`, named as in the JSON: "Flush", "Straight".
+  string kind = 1;
+  string need = 2;
+  uint32 outs = 3;
+}

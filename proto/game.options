@@ -1,0 +1,42 @@
+# How nanopb turns game.proto into C. C needs to know the size of everything up
+# front. If the data is bigger than this, decoding fails instead of overflowing.
+rawpoker.v1.GameView.game_id            max_size:128
+rawpoker.v1.GameView.current_player_id  max_size:128
+rawpoker.v1.GameView.dealer_id          max_size:128
+rawpoker.v1.GameView.players            max_count:16
+rawpoker.v1.GameView.community_cards    max_count:5
+rawpoker.v1.GameView.winner_hands       max_count:16
+rawpoker.v1.Winner.player_uid           max_size:128
+rawpoker.v1.Player.uid                  max_size:128
+rawpoker.v1.Player.name                 max_size:256
+rawpoker.v1.PlayerHand.player_uid       max_size:128
+rawpoker.v1.HoleCards.cards             max_count:2
+
+# Things we don't show yet: skipped while decoding.
+rawpoker.v1.GameView.possible_commands  type:FT_IGNORE
+rawpoker.v1.GameView.settings           type:FT_IGNORE
+rawpoker.v1.GameView.creator_uid        type:FT_IGNORE
+rawpoker.v1.GameView.start_opens        type:FT_IGNORE
+rawpoker.v1.GameView.next_blinds        type:FT_IGNORE
+rawpoker.v1.GameView.clock              type:FT_IGNORE
+rawpoker.v1.GameView.next_hand_vote     type:FT_IGNORE
+rawpoker.v1.GameView.seat_angles        type:FT_IGNORE
+rawpoker.v1.GameView.shown_hands        type:FT_IGNORE
+rawpoker.v1.GameView.pots               type:FT_IGNORE
+rawpoker.v1.GameView.standings          type:FT_IGNORE
+rawpoker.v1.GameView.newcomers          type:FT_IGNORE
+rawpoker.v1.GameView.left               type:FT_IGNORE
+rawpoker.v1.MyCards.draws               type:FT_IGNORE
+rawpoker.v1.PlayerHand.best             type:FT_IGNORE
+rawpoker.v1.PlayerHand.kind_cards       type:FT_IGNORE
+rawpoker.v1.Settings                    skip_message:true
+rawpoker.v1.Clock                       skip_message:true
+rawpoker.v1.Blinds                      skip_message:true
+rawpoker.v1.NextHandVote                skip_message:true
+rawpoker.v1.Pot                         skip_message:true
+rawpoker.v1.Standing                    skip_message:true
+rawpoker.v1.Newcomer                    skip_message:true
+rawpoker.v1.Draw                        skip_message:true
+rawpoker.v1.GameView.SeatAnglesEntry    skip_message:true
+rawpoker.v1.GameView.ShownHandsEntry    skip_message:true
+rawpoker.v1.GameView.LeftEntry          skip_message:true

@@ -1,0 +1,168 @@
+// This runs on the graphics card, once for every pixel, many at the same time.
+// The language looks like C but is called HLSL.
+//
+// Each shape is a function that says how far a point is from its edge: below
+// zero is inside, above zero is outside. That keeps edges sharp at any size.
+
+uniform float4x4 ViewProj;
+uniform float4 top_color;
+uniform float4 bottom_color;
+uniform float2 size;   // in pixels
+uniform float radius;  // of the corners, in pixels
+uniform float frame_width; // in pixels
+uniform int suit;      // the same numbers as `enum suit` in game.h
+
+struct Point {
+	float4 pos : POSITION;
+	float2 uv  : TEXCOORD0; // where on the shape: 0,0 is top left, 1,1 bottom right
+};
+
+Point place(Point v)
+{
+	Point result;
+	result.pos = mul(float4(v.pos.xyz, 1.0), ViewProj);
+	result.uv = v.uv;
+	return result;
+}
+
+// Pixels on the edge become partly see-through, so it doesn't look jagged.
+float coverage(float d)
+{
+	float pixel = length(float2(ddx(d), ddy(d))); // how much d changes per pixel
+	return clamp(0.5 - d / max(pixel, 0.00001), 0.0, 1.0);
+}
+
+float box_distance(float2 uv)
+{
+	float2 from_middle = abs(uv - float2(0.5, 0.5)) * size;
+	float2 corner = from_middle - size * 0.5 + float2(radius, radius);
+	return length(max(corner, float2(0.0, 0.0))) + min(max(corner.x, corner.y), 0.0) - radius;
+}
+
+float4 box(Point v) : TARGET
+{
+	float4 color = lerp(top_color, bottom_color, v.uv.y);
+	return float4(color.rgb, color.a * coverage(box_distance(v.uv)));
+}
+
+// Only the part of the box that is close to its edge.
+float4 draw_frame(Point v) : TARGET
+{
+	float d = abs(box_distance(v.uv) + frame_width * 0.5) - frame_width * 0.5;
+	return float4(top_color.rgb, top_color.a * coverage(d));
+}
+
+// The suits live in a square from -1 to 1, with y pointing down.
+
+float heart(float2 p)
+{
+	// A square standing on its corner, with a circle on each upper side.
+	float2 q = float2(abs(p.x) * 0.62, (1.0 - p.y) * 0.552);
+	float square = max(q.x - q.y, q.x + q.y - 1.0) * 0.7071;
+	float circle = length(q - float2(0.25, 0.75)) - 0.35355;
+	return min(square, circle); // inside either one is inside the heart
+}
+
+float diamond(float2 p)
+{
+	return abs(p.x) / 0.78 + abs(p.y) - 1.0;
+}
+
+float stem(float2 p)
+{
+	float t = clamp(p.y, 0.0, 1.0);
+	float side = abs(p.x) - (0.07 + 0.33 * t * t * t);
+	return max(side, max(p.y - 0.98, -p.y));
+}
+
+float spade(float2 p)
+{
+	// A heart upside down, a bit less tall, on a stem.
+	float body = heart(float2(p.x, -(p.y + 0.16) / 0.84));
+	return min(body, stem(p));
+}
+
+float club(float2 p)
+{
+	float3 circles = float3(length(p - float2(0.0, -0.52)),
+	                        length(p - float2(-0.5, 0.2)),
+	                        length(p - float2(0.5, 0.2)));
+	float leaves = min(circles.x, min(circles.y, circles.z)) - 0.46;
+	float middle = length(p - float2(0.0, 0.0)) - 0.22; // fills the gap
+	return min(min(leaves, middle), stem(p));
+}
+
+float4 draw_suit(Point v) : TARGET
+{
+	float2 p = v.uv * 2.0 - float2(1.0, 1.0);
+	float d;
+	if (suit == 1)
+		d = heart(p);
+	else if (suit == 2)
+		d = diamond(p);
+	else if (suit == 3)
+		d = club(p);
+	else
+		d = spade(p);
+	return float4(top_color.rgb, top_color.a * coverage(d));
+}
+
+// Mixes in white where d is inside, and leaves the rest as it was.
+float3 paint_white(float3 color, float d)
+{
+	return lerp(color, float3(0.95, 0.95, 0.95), coverage(d));
+}
+
+float4 chip(Point v) : TARGET
+{
+	float2 p = v.uv * 2.0 - float2(1.0, 1.0);
+	float from_middle = length(p);
+
+	// Folding the plane three times makes one stripe become six. That way we
+	// only have to describe one of them.
+	float2 q = abs(p);
+	float2 a = float2(abs(q.x * 0.5 - q.y * 0.866), 0.0);
+	float stripe = min(q.y, a.x) - 0.13;
+
+	float3 color = top_color.rgb;
+	color = paint_white(color, max(stripe, 0.7 - from_middle));
+	color = paint_white(color, abs(from_middle - 0.56) - 0.035);
+	color = paint_white(color, 0.92 - from_middle); // a rim, to see it on any colour
+	return float4(color, top_color.a * coverage(from_middle - 1.0));
+}
+
+technique Chip
+{
+	pass
+	{
+		vertex_shader = place(v);
+		pixel_shader = chip(v);
+	}
+}
+
+technique Box
+{
+	pass
+	{
+		vertex_shader = place(v);
+		pixel_shader = box(v);
+	}
+}
+
+technique Frame
+{
+	pass
+	{
+		vertex_shader = place(v);
+		pixel_shader = draw_frame(v);
+	}
+}
+
+technique Suit
+{
+	pass
+	{
+		vertex_shader = place(v);
+		pixel_shader = draw_suit(v);
+	}
+}

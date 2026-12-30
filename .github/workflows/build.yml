@@ -1,0 +1,31 @@
+# Tests every change and builds the installer. Find it under "Artifacts" on the
+# page of the run.
+name: Build
+on:
+  push:
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: make deps
+      - run: make test
+      # We link against the real OBS, to find out if something is missing in it.
+      - run: brew install --cask obs
+      - run: make pkg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: raw-poker-obs-mac
+          path: build/*.pkg
+          if-no-files-found: error

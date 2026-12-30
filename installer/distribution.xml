@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the Mac installer shows and checks. `make pkg` fills in VERSION. -->
+<installer-gui-script minSpecVersion="2">
+  <title>Raw Poker for OBS</title>
+  <!-- OBS only looks for plugins in the user's own home folder. -->
+  <domains enable_anywhere="false" enable_currentUserHome="true" enable_localSystem="false"/>
+  <options customize="never" require-scripts="false" hostArchitectures="arm64,x86_64"/>
+  <volume-check>
+    <allowed-os-versions><os-version min="13.0"/></allowed-os-versions>
+  </volume-check>
+  <conclusion file="conclusion.html" mime-type="text/html"/>
+  <choices-outline><line choice="plugin"/></choices-outline>
+  <choice id="plugin" visible="false"><pkg-ref id="no.maxdig.raw-poker-obs"/></choice>
+  <pkg-ref id="no.maxdig.raw-poker-obs" version="VERSION" auth="Root">plugin.pkg</pkg-ref>
+</installer-gui-script>

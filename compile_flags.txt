@@ -1,0 +1,13 @@
+-std=c17
+-Wall
+-Wextra
+-isystem
+vendor/obs-studio/libobs
+-isystem
+vendor/include
+-isystem
+vendor/nanopb
+-isystem
+generated
+-isystem
+vendor/cjson
