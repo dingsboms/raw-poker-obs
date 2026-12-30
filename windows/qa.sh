@@ -20,28 +20,26 @@ echo "{\"auth_required\":true,\"first_load\":false,\"server_enabled\":true,\"ser
   > "$CONFIG/plugin_config/obs-websocket/config.json"
 
 show_log() { cat "$CONFIG"/logs/*.txt 2>/dev/null | grep -iE 'raw-poker|adapter|error|fail|effect|D3D|crash' | head -60; }
-# If OBS crashed, it left a report. The symbols turn its addresses into names.
-show_crash() {
-  cp "$CONFIG"/crashes/* $PICTURES/ 2>/dev/null || { echo "no crash report"; return; }
-  sed -n '1,/^Loaded modules/p' "$CONFIG"/crashes/* | tr -d '\r' | grep -vE '^$' | cut -c1-170 | head -60
-}
 finish() {
   local code=$?
   set +e
-  [ $code = 0 ] || { sleep 3; echo "--- crash"; show_crash; }
+  # The debugger that OBS runs in stops at a crash and writes down where it was.
+  [ $code = 0 ] || { sleep 5; echo "--- debugger"; tr -d '\r' < $PICTURES/debugger.txt | grep -vE '^(ModLoad|debug:|info:|$)' | cut -c1-190 | tail -70; }
   echo "--- log"; show_log
   exit $code
 }
 trap finish EXIT
 
-(cd build/windows/obs/bin/64bit && exec ./obs64.exe --multi --disable-updater --disable-missing-files-check --disable-shutdown-check) &
+PICTURES="$PWD/$PICTURES"
+(cd build/windows/obs/bin/64bit && MSYS2_ARG_CONV_EXCL='*' exec "/c/Program Files (x86)/Windows Kits/10/Debuggers/x64/cdb.exe" \
+  -g -c '.lastevent; r; kn 50; ~*kn 8; q' obs64.exe --multi --disable-updater --disable-missing-files-check --disable-shutdown-check > "$PICTURES/debugger.txt" 2>&1) &
 for _ in $(seq 60); do (echo > /dev/tcp/127.0.0.1/4477) 2>/dev/null && break; sleep 1; done
 sleep 3
 
 ask() { node qa/obs.mjs "$@"; }
 ask CreateScene '{"sceneName":"QA"}' SetCurrentProgramScene '{"sceneName":"QA"}' \
   CreateInput '{"sceneName":"QA","inputName":"T","inputKind":"raw_poker_table"}' GetVersion '{}' | cut -c1-200
-picture() { sleep 3; ask GetStats '{}'; ask SaveSourceScreenshot "{\"sourceName\":\"QA\",\"imageFormat\":\"png\",\"imageFilePath\":\"$(cygpath -m "$PWD/$PICTURES/$1.png")\"}"; }
+picture() { sleep 3; ask GetStats '{}'; ask SaveSourceScreenshot "{\"sourceName\":\"QA\",\"imageFormat\":\"png\",\"imageFilePath\":\"$(cygpath -m "$PICTURES/$1.png")\"}"; }
 for moment in flop river_bet showdown; do
   ask SetInputSettings "{\"inputName\":\"T\",\"inputSettings\":{\"show\":\"$moment\"}}"
   picture $moment
