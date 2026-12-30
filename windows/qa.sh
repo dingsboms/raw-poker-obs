@@ -10,6 +10,8 @@ mkdir -p $QA $PICTURES "$CONFIG/plugin_config/obs-websocket" "$CONFIG/basic/prof
 MSYS2_ARG_CONV_EXCL='*' build/raw-poker-obs-*-windows.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
 find /c/ProgramData/obs-studio/plugins/raw-poker -type f | head -8
 
+cp build/windows/raw-poker-symbols/*.pdb /c/ProgramData/obs-studio/plugins/raw-poker/bin/64bit/
+
 printf '[General]\nEnableAutoUpdates=false\nLastVersion=553648131\nPre33.0Migrated=true\n' > "$CONFIG/global.ini"
 printf '[General]\nFirstRun=true\nConfirmOnExit=false\n[Basic]\nProfile=QA\nProfileDir=QA\nSceneCollection=QA\nSceneCollectionFile=QA.json\n' > "$CONFIG/user.ini"
 printf '[General]\nName=QA\n[Video]\nBaseCX=1920\nBaseCY=1080\nOutputCX=1920\nOutputCY=1080\n' > "$CONFIG/basic/profiles/QA/basic.ini"
@@ -18,14 +20,18 @@ echo "{\"auth_required\":true,\"first_load\":false,\"server_enabled\":true,\"ser
   > "$CONFIG/plugin_config/obs-websocket/config.json"
 
 show_log() { cat "$CONFIG"/logs/*.txt 2>/dev/null | grep -iE 'raw-poker|adapter|error|fail|effect|D3D|crash' | head -60; }
-# If something hangs, this shows what each thread was doing.
-show_threads() {
-  local id; id=$(tasklist //FI "IMAGENAME eq obs64.exe" //FO CSV //NH | cut -d'"' -f4)
-  MSYS2_ARG_CONV_EXCL='*' timeout 60 "/c/Program Files (x86)/Windows Kits/10/Debuggers/x64/cdb.exe" -pv -p "$id" \
-    -y 'build\windows\raw-poker-symbols' -c '~*k 14;qd' 2>&1 | grep -vE 'ModLoad|^$' | cut -c1-150 > $PICTURES/threads.txt || true
-  grep -B12 -A6 'raw_poker' $PICTURES/threads.txt | head -90
+# If OBS crashed, it left a report. The symbols turn its addresses into names.
+show_crash() {
+  cp "$CONFIG"/crashes/* $PICTURES/ 2>/dev/null || { echo "no crash report"; return; }
+  sed -n '1,/^Loaded modules/p' "$CONFIG"/crashes/* | tr -d '\r' | grep -vE '^$' | cut -c1-170 | head -60
 }
-finish() { local code=$?; [ $code = 0 ] || { echo "--- threads"; show_threads; }; echo "--- log"; show_log; }
+finish() {
+  local code=$?
+  set +e
+  [ $code = 0 ] || { sleep 3; echo "--- crash"; show_crash; }
+  echo "--- log"; show_log
+  exit $code
+}
 trap finish EXIT
 
 (cd build/windows/obs/bin/64bit && exec ./obs64.exe --multi --disable-updater --disable-missing-files-check --disable-shutdown-check) &
