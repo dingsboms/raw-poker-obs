@@ -1,12 +1,26 @@
 #include "websocket.h"
 
-#include <poll.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <util/bmem.h>
 #include <util/dstr.h>
 #include <util/platform.h>
+
+// The two things that Windows does its own way.
+#ifdef _WIN32
+#include <windows.h>
+#include <bcrypt.h>
+#define poll WSAPoll
+static void random_bytes(void *bytes, size_t size) {
+  BCryptGenRandom(NULL, bytes, (ULONG)size, BCRYPT_USE_SYSTEM_PREFERRED_RNG);
+}
+#else
+#include <poll.h>
+static void random_bytes(void *bytes, size_t size) {
+  arc4random_buf(bytes, size);
+}
+#endif
 
 #define MESSAGE_SIZE_MAX (4 * 1024 * 1024)
 #define ANSWER_SIZE_MAX (16 * 1024)
@@ -53,7 +67,7 @@ static bool send_all(struct websocket *socket, const uint8_t *bytes,
 static bool send_frame(struct websocket *socket, int kind,
                        const uint8_t *content, size_t length) {
   uint8_t mask[4];
-  arc4random_buf(mask, sizeof mask);
+  random_bytes(mask, sizeof mask);
   uint8_t *frame = bmalloc(length + FRAME_HEADER_MAX);
   size_t size = frame_write(kind, content, length, mask, frame);
   bool is_sent = send_all(socket, frame, size);
@@ -92,7 +106,9 @@ static void drop_bytes(struct websocket *socket, size_t count) {
 static void make_key(char key[25]) {
   static const char letters[] =
       "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-  for (int i = 0; i < 21; i++) key[i] = letters[arc4random_uniform(64)];
+  uint8_t numbers[21];
+  random_bytes(numbers, sizeof numbers);
+  for (int i = 0; i < 21; i++) key[i] = letters[numbers[i] % 64];
   memcpy(key + 21, "A==", 4); // base64 for 16 bytes always ends like this
 }
 

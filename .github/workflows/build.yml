@@ -29,3 +29,33 @@ jobs:
           name: raw-poker-obs-mac
           path: build/*.pkg
           if-no-files-found: error
+
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      # curl and OBS take a few minutes to get, and rarely change.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            build/windows/obs
+            C:/vcpkg/installed
+          key: windows-${{ hashFiles('windows/build.sh') }}
+      - run: vcpkg install 'curl[core,schannel]:x64-windows-static'
+      - run: windows/build.sh
+      - run: windows/qa.sh
+        timeout-minutes: 5
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: raw-poker-obs-windows
+          path: build/*-windows.exe
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-pictures
+          path: build/windows/pictures

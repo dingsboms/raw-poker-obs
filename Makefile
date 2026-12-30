@@ -4,6 +4,7 @@ OBS_PLUGINS = $(HOME)/Library/Application Support/obs-studio/plugins
 BUNDLE = build/raw-poker.plugin
 RELEASE = build/release/raw-poker.plugin
 VERSION = 0.1.1
+OBS_VERSION = 33.0.3
 
 # -isystem: where <obs-module.h> lives (and don't show warnings from OBS's code).
 CFLAGS = -std=c17 -Wall -Wextra -g -isystem vendor/obs-studio/libobs -isystem vendor/include \
@@ -67,7 +68,7 @@ pkg: $(BUNDLE) $(RELEASE)
 # which they need. The versions are pinned, so everyone builds with the same.
 deps:
 	rm -rf vendor/obs-studio vendor/simde-src vendor/include/simde
-	git clone -q --depth 1 --branch 33.0.3 --filter=blob:none --sparse \
+	git clone -q --depth 1 --branch $(OBS_VERSION) --filter=blob:none --sparse \
 	  https://github.com/obsproject/obs-studio.git vendor/obs-studio
 	git -C vendor/obs-studio sparse-checkout set libobs
 	git clone -q --depth 1 --branch v0.8.2 \
