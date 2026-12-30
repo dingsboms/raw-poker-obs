@@ -15,6 +15,7 @@ enum kind { POT, SEAT };
 struct piece {
   obs_source_t *source; // ourselves, as OBS sees us
   enum kind kind;
+  struct live *live; // the game it belongs to
   struct live_seen seen;
   enum connection_status status;
   struct game game;
@@ -95,6 +96,7 @@ static void piece_show(struct piece *piece) {
 
 static void piece_defaults(obs_data_t *settings) {
   obs_data_set_default_int(settings, "seat", 1);
+  obs_data_set_default_string(settings, LIVE_ID, LIVE_FIRST_ID);
 }
 
 static void piece_update(void *data, obs_data_t *settings) {
@@ -114,10 +116,10 @@ static void *piece_create(enum kind kind, obs_data_t *settings,
   piece->status = CONNECTION_CONNECTING;
   if (kind == POT) pot_create(&piece->pot);
   if (kind == SEAT) seat_create(&piece->seat);
-  live_join();
+  piece->live = live_join(obs_data_get_string(settings, LIVE_ID));
   piece_update(piece, settings);
   if (kind == SEAT) {
-    live_restore_place(piece->seat_index,
+    live_restore_place(piece->live, piece->seat_index,
                        obs_data_get_string(settings, "player_uid"));
   }
   return piece;
@@ -133,7 +135,7 @@ static void *seat_piece_create(obs_data_t *settings, obs_source_t *source) {
 
 static void piece_destroy(void *data) {
   struct piece *piece = data;
-  live_leave();
+  live_leave(piece->live, piece->source);
   if (piece->kind == POT) pot_destroy(&piece->pot);
   if (piece->kind == SEAT) seat_destroy(&piece->seat);
   bfree(piece);
@@ -159,7 +161,7 @@ static void piece_tick(void *data, float seconds) {
   struct piece *piece = data;
   if (piece->kind == POT) pot_tick(&piece->pot, seconds);
   if (piece->kind == SEAT) seat_tick(&piece->seat, seconds);
-  if (live_poll(&piece->seen, &piece->status, &piece->game)) {
+  if (live_poll(piece->live, &piece->seen, &piece->status, &piece->game)) {
     piece_show(piece);
     if (piece->kind == SEAT) save_player_if_needed(piece);
   }

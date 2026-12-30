@@ -35,6 +35,7 @@
 // and only shows the community cards from then on.
 struct table {
   obs_source_t *source; // ourselves, as OBS sees us
+  struct live *live;    // our game
   struct live_seen seen;
   enum connection_status status;
   struct game game;
@@ -98,8 +99,8 @@ static void arrange_now(void *data) {
     places[i].is_wanted = (task->wanted & (1L << i)) != 0;
   }
 
-  if (arrange_pieces(task->source, places, PIECE_COUNT, placed == 0, BOARD_X,
-                     0)) {
+  if (arrange_pieces(task->source, live_id(table->live), places, PIECE_COUNT,
+                     placed == 0, BOARD_X, 0)) {
     os_atomic_set_long(&table->placed, placed | task->wanted);
     if (placed == 0) naming_replace_default(task->source, "Community Cards");
   }
@@ -147,14 +148,15 @@ static obs_properties_t *table_properties(void *data) {
   obs_properties_t *props = obs_properties_create();
   // Don't change anything until they click OK.
   obs_properties_set_flags(props, OBS_PROPERTIES_DEFER_UPDATE);
-  live_add_link(props, table != NULL ? table->source : NULL);
+  live_add_link(table != NULL ? table->live : NULL, props,
+                table != NULL ? table->source : NULL);
   return props;
 }
 
 // OBS calls this when they click OK, but not when the source is created.
 static void table_update(void *data, obs_data_t *settings) {
   struct table *table = data;
-  live_update(settings);
+  live_update(table->live, settings);
   os_atomic_set_bool(&table->is_accepted, true);
 }
 
@@ -163,13 +165,16 @@ static void table_save(void *data, obs_data_t *settings) {
   obs_data_set_bool(settings, "accepted",
                     os_atomic_load_bool(&table->is_accepted));
   obs_data_set_int(settings, "placed", os_atomic_load_long(&table->placed));
-  live_save(settings);
+  live_save(table->live, settings);
 }
 
 static void *table_create(obs_data_t *settings, obs_source_t *source) {
   struct table *table = bzalloc(sizeof(struct table));
   table->source = source;
   table->status = CONNECTION_CONNECTING;
+  // First, because it empties the settings of a copy.
+  table->live = live_join_table(settings, source);
+  live_update(table->live, settings);
   board_create(&table->board);
   for (int i = 0; i < PLAYERS_MAX; i++) {
     seat_create(&table->seats[i]);
@@ -180,14 +185,12 @@ static void *table_create(obs_data_t *settings, obs_source_t *source) {
   // Version 0.1.0 didn't save "accepted", but it did save what it placed.
   table->is_accepted =
       obs_data_get_bool(settings, "accepted") || table->placed != 0;
-  live_join();
-  live_update(settings);
   return table;
 }
 
 static void table_destroy(void *data) {
   struct table *table = data;
-  live_leave();
+  live_leave(table->live, table->source);
   board_destroy(&table->board);
   for (int i = 0; i < PLAYERS_MAX; i++) {
     seat_destroy(&table->seats[i]);
@@ -209,7 +212,7 @@ static uint32_t table_height(void *data) {
 // Called for every frame, before drawing. Picks up news about the game.
 static void table_tick(void *data, float seconds) {
   struct table *table = data;
-  bool is_new = live_poll(&table->seen, &table->status, &table->game);
+  bool is_new = live_poll(table->live, &table->seen, &table->status, &table->game);
   arrange_if_needed(table, seconds);
   pot_tick(&table->pot, seconds);
   for (int i = 0; i < PLAYERS_MAX; i++) {

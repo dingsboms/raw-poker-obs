@@ -12,6 +12,8 @@ Needs OBS 33 or newer. Runs on Windows and on macOS 13 or newer.
 
 The stream key is a secret: anyone who has it can see everyone's cards.
 
+To show several games, add one Raw Poker source for each. To show the same game in another scene, choose **Add Existing** instead.
+
 ## Build it
 
 On a Mac. Needs Xcode's command line tools, and OBS in `/Applications`.

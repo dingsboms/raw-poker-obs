@@ -3,7 +3,7 @@ OBS_LIBS = /Applications/OBS.app/Contents/Frameworks
 OBS_PLUGINS = $(HOME)/Library/Application Support/obs-studio/plugins
 BUNDLE = build/raw-poker.plugin
 RELEASE = build/release/raw-poker.plugin
-VERSION = 0.1.1
+VERSION = 0.2.0
 OBS_VERSION = 33.0.3
 
 # -isystem: where <obs-module.h> lives (and don't show warnings from OBS's code).
